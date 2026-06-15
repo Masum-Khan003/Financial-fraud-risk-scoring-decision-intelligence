@@ -6,18 +6,18 @@ import pandas as pd
 import numpy as np
 from datetime import datetime, timezone
 from fastapi import APIRouter, Request, HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from backend.api.schemas.transaction import TransactionRequest, PredictResponse
 from backend.ml.model_loader import predict_proba
 from backend.ml.decision_engine import get_decision, get_reason_codes, apply_rules
 from config.settings import settings
 import structlog
+from backend.api.security import verify_jwt, TokenPayload
 
-logger  = structlog.get_logger()
-router  = APIRouter()
-security = HTTPBearer(auto_error=False)
+from backend.api.limiter import limiter
 
+router = APIRouter()
+logger = structlog.get_logger()
 
 def _build_feature_row(txn: TransactionRequest,
                        artifact: dict) -> pd.DataFrame:
@@ -184,7 +184,7 @@ async def _run_prediction(txn: TransactionRequest,
 async def predict(
     request: Request,
     txn: TransactionRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    token: TokenPayload = Depends(verify_jwt),
 ):
     # Readiness gate — Gap #12
     if not getattr(request.app.state, "ready", False):

@@ -60,6 +60,20 @@ app.include_router(health.router)
 from backend.api.routes import predict  # noqa: E402
 app.include_router(predict.router)
 
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from backend.api.limiter import limiter
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+from backend.api.routes import auth  # noqa: E402
+app.include_router(auth.router)
+
 
 @app.get("/")
 async def root():
