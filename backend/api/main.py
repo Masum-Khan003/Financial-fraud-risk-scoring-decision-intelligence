@@ -4,6 +4,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from prometheus_client import make_asgi_app
+from backend.monitoring.metrics import model_info
+
 from config.settings import settings
 from backend.ml.model_loader import load_model, warmup
 
@@ -36,7 +39,13 @@ async def lifespan(app: FastAPI):
 
     app.state.ready = False
     logger.info("api_shutdown")
-
+    
+    model_info.info({
+        "version":    artifact.get("model_version", "unknown"),
+        "threshold":  str(artifact["optimal_threshold"]),
+        "test_auc":   str(round(artifact["metrics"]["test_auc"], 4)),
+        "n_features": str(len(artifact["feature_columns"])),
+    })
 
 app = FastAPI(
     title="FraudShield API",
@@ -53,6 +62,10 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Idempotency-Key", "Content-Type"],
 )
+
+# Prometheus metrics endpoint — Gap #36
+metrics_app = make_asgi_app()
+app.mount("/metrics/", metrics_app)
 
 # Health routes — imported here so lifespan runs first
 from backend.api.routes import health  # noqa: E402

@@ -14,6 +14,11 @@ from config.settings import settings
 import structlog
 from backend.api.security import verify_jwt, TokenPayload
 
+from backend.monitoring.metrics import (
+    predict_duration, predict_total,
+    score_distribution, rule_triggered_total,
+)
+
 from backend.api.limiter import limiter
 
 router = APIRouter()
@@ -164,6 +169,22 @@ async def _run_prediction(txn: TransactionRequest,
                 decision=decision,
                 latency_ms=round(latency_ms, 2))
 
+    # Record metrics — Gap #36
+    predict_total.labels(
+        decision=decision,
+        risk_level=risk_level,
+    ).inc()
+
+    score_distribution.observe(final_score)
+
+    for rule in rules_triggered:
+        rule_triggered_total.labels(rule_name=rule).inc()
+
+    predict_duration.labels(
+        decision=decision,
+        degraded_mode="false",
+    ).observe(latency_ms / 1000)
+    
     return {
         "transaction_id":  txn.transaction_id,
         "request_id":      request_id,
