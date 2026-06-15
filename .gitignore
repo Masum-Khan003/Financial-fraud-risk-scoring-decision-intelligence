@@ -1,0 +1,44 @@
+# Secrets
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Data — never commit raw data
+data/raw/
+data/processed/
+*.csv
+*.parquet
+
+# Models — use MLflow registry, not git
+*.pkl
+*.joblib
+*.model
+mlruns/
+
+# Notebooks
+.ipynb_checkpoints/
+notebooks/*.html
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
