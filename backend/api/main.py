@@ -57,6 +57,8 @@ app.add_middleware(
 # Health routes — imported here so lifespan runs first
 from backend.api.routes import health  # noqa: E402
 app.include_router(health.router)
+from backend.api.routes import predict  # noqa: E402
+app.include_router(predict.router)
 
 
 @app.get("/")
