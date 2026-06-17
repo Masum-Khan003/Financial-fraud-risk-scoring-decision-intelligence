@@ -221,13 +221,9 @@ async def predict(
     # Hard timeout — Gap #24: no hanging threads
     try:
         result = await asyncio.wait_for(
-            asyncio.get_event_loop().run_in_executor(
-                None, lambda: asyncio.run(
-                    _run_prediction(txn, artifact, request_id)
-                )
-            ),
-            timeout=2.0,
-        )
+        _run_prediction(txn, artifact, request_id),
+        timeout=2.0,
+    )
     except asyncio.TimeoutError:
         log.error("predict_timeout")
         raise HTTPException(504, detail="Prediction timeout")
