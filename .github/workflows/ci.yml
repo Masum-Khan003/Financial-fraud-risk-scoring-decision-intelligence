@@ -1,0 +1,61 @@
+# .github/workflows/ci.yml
+name: FraudShield CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: |
+          flake8 backend/ --max-line-length=100 --exclude=__pycache__
+
+      - name: Test
+        run: |
+          pytest tests/ -v --cov=backend --cov-report=term-missing
+        env:
+          JWT_SECRET: test-secret-key-for-ci-only-not-production
+          APP_ENV: test
+          REDIS_URL: redis://localhost:6379/0
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: |
+          docker build -f docker/Dockerfile.api -t fraud-api:${{ github.sha }} .
+          echo "✓ API image built: fraud-api:${{ github.sha }}"
